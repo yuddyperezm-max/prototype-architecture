@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototype Architecture Blueprint – Materials Design Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #1a1f6e;
+    --cobalt: #2d35c9;
+    --sky: #4fc3e8;
+    --accent: #f5c842;
+    --light: #f4f6fb;
+    --text: #1c1c2e;
+    --muted: #6b7280;
+    --line: #c8cee8;
+    --white: #ffffff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--light);
+    color: var(--text);
+    font-size: 13.5px;
+  }
+
+  /* ── PRINT STYLES ── */
+  @media print {
+    body { background: white; font-size: 11px; }
+    .no-print { display: none !important; }
+    .page { box-shadow: none; border: none; margin: 0; padding: 20mm 18mm; max-width: 100%; }
+    .banner { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .part-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    textarea { border: none; border-bottom: 1px solid #999; resize: none; overflow: hidden; }
+    .checkbox-group label { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    input[type="text"] { border: none; border-bottom: 1px solid #999; }
+  }
+
+  /* ── LAYOUT ── */
+  .wrapper {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 30px 20px 60px;
+  }
+
+  .page {
+    background: var(--white);
+    border-radius: 12px;
+    box-shadow: 0 6px 40px rgba(45,53,201,0.10);
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+
+  /* ── BANNER ── */
+  .banner {
+    background: linear-gradient(135deg, var(--sky) 0%, #7ed4f0 40%, #b8e8f7 100%);
+    padding: 0;
+    position: relative;
+    height: 140px;
+    overflow: hidden;
+  }
+
+  .banner-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to right, rgba(26,31,110,0.12), transparent);
+  }
+
+  .banner-content {
+    position: relative;
+    z-index: 2;
+    padding: 28px 36px;
+  }
+
+  .banner-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--navy);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+
+  .banner-subtitle {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--cobalt);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* decorative icons row */
+  .banner-deco {
+    position: absolute;
+    right: 24px; top: 50%;
+    transform: translateY(-50%);
+    display: flex; gap: 10px;
+    opacity: 0.55;
+    font-size: 28px;
+  }
+
+  /* ── META ROW ── */
+  .meta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 0 36px;
+  }
+
+  .meta-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 0;
+    border-right: 1px solid var(--line);
+  }
+  .meta-field:last-child { border-right: none; padding-left: 28px; }
+
+  .meta-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--cobalt);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .meta-field input[type="text"] {
+    flex: 1;
+    border: none;
+    border-bottom: 1.5px solid var(--line);
+    outline: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--text);
+    padding: 2px 0;
+    background: transparent;
+    transition: border-color .2s;
+  }
+  .meta-field input[type="text"]:focus { border-bottom-color: var(--cobalt); }
+
+  /* ── BODY ── */
+  .body-wrap { padding: 28px 36px 36px; }
+
+  /* ── PART HEADER ── */
+  .part-header {
+    background: var(--navy);
+    border-radius: 6px;
+    padding: 10px 18px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .part-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .part-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 15px;
+    color: var(--white);
+    letter-spacing: 0.04em;
+  }
+
+  /* ── INTRO TEXT ── */
+  .intro-text {
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 16px;
+    font-style: italic;
+  }
+
+  /* ── FIELD GROUPS ── */
+  .field-group { margin-bottom: 20px; }
+
+  .field-group-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--cobalt);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    padding-bottom: 4px;
+    border-bottom: 1.5px solid var(--line);
+  }
+
+  /* ── BULLET INPUTS ── */
+  .bullet-inputs { display: flex; flex-direction: column; gap: 8px; }
+
+  .bullet-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .bullet-dot {
+    width: 7px; height: 7px;
+    background: var(--cobalt);
+    border-radius: 50%;
+    margin-top: 9px;
+    flex-shrink: 0;
+  }
+
+  textarea.line-input {
+    flex: 1;
+    border: none;
+    border-bottom: 1.5px solid var(--line);
+    outline: none;
+    resize: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--text);
+    background: transparent;
+    padding: 4px 0;
+    min-height: 28px;
+    line-height: 1.55;
+    overflow: hidden;
+    transition: border-color .2s;
+  }
+  textarea.line-input:focus { border-bottom-color: var(--cobalt); }
+
+  /* ── CHECKBOX GROUP ── */
+  .checkbox-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    margin-bottom: 14px;
+  }
+
+  .checkbox-group label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .checkbox-group input[type="checkbox"] {
+    appearance: none;
+    width: 15px; height: 15px;
+    border: 2px solid var(--cobalt);
+    border-radius: 3px;
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+    transition: background .15s;
+  }
+  .checkbox-group input[type="checkbox"]:checked {
+    background: var(--cobalt);
+  }
+  .checkbox-group input[type="checkbox"]:checked::after {
+    content: '✓';
+    position: absolute;
+    top: -2px; left: 1px;
+    color: white;
+    font-size: 11px;
+    font-weight: bold;
+  }
+
+  /* inline "Other" text field */
+  .other-label { display: flex; align-items: center; gap: 6px; }
+  .other-label input[type="text"] {
+    border: none;
+    border-bottom: 1.5px solid var(--line);
+    outline: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12.5px;
+    width: 130px;
+    background: transparent;
+    transition: border-color .2s;
+  }
+  .other-label input[type="text"]:focus { border-bottom-color: var(--cobalt); }
+
+  /* ── TIME FIELD ── */
+  .time-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .time-row span { font-size: 13px; color: var(--text); }
+  .time-row input[type="text"] {
+    width: 56px;
+    text-align: center;
+    border: none;
+    border-bottom: 2px solid var(--cobalt);
+    outline: none;
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--cobalt);
+    background: transparent;
+    padding: 2px 0;
+  }
+
+  /* ── DIVIDER ── */
+  .section-divider { height: 1.5px; background: var(--line); margin: 28px 0; }
+
+  /* ── PRINT BUTTON ── */
+  .print-bar {
+    text-align: center;
+    padding: 20px 0 10px;
+  }
+  .print-btn {
+    background: var(--cobalt);
+    color: white;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: none;
+    padding: 12px 32px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+  }
+  .print-btn:hover { background: var(--navy); transform: translateY(-1px); }
+  .print-btn:active { transform: translateY(0); }
+
+  /* ── FOOTER ── */
+  .page-footer {
+    text-align: right;
+    padding: 0 36px 14px;
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.08em;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- ═══════════════ PRINT BUTTON ═══════════════ -->
+  <div class="print-bar no-print">
+    <button class="print-btn" onclick="window.print()">🖨 Print / Save as PDF</button>
+  </div>
+
+  <!-- ═══════════════ PAGE 1 ═══════════════ -->
+  <div class="page">
+
+    <!-- BANNER -->
+    <div class="banner">
+      <div class="banner-overlay"></div>
+      <div class="banner-content">
+        <div class="banner-title">Prototype Architecture Blueprint</div>
+        <div class="banner-subtitle">Materials Design Studio</div>
+      </div>
+      <div class="banner-deco">💻 📷 📓 🎨 ✏️</div>
+    </div>
+
+    <!-- META -->
+    <div class="meta-row">
+      <div class="meta-field">
+        <span class="meta-label">Name</span>
+        <input type="text" placeholder="________________________________">
+      </div>
+      <div class="meta-field">
+        <span class="meta-label">Date</span>
+        <input type="text" placeholder="________________________________">
+      </div>
+    </div>
+
+    <!-- BODY -->
+    <div class="body-wrap">
+
+      <!-- PART A -->
+      <div class="part-header">
+        <span class="part-label">Part A</span>
+        <span class="part-title">Learning Outcome</span>
+      </div>
+
+      <p class="intro-text">State the key learning outcome(s) your prototype aims to achieve. Align with CEFR and syllabus descriptors. Students will be able to… (observable and measurable in one lesson):</p>
+
+      <div class="field-group">
+        <div class="field-group-label">Learning Outcome(s)</div>
+        <div class="bullet-inputs">
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-group-label">Why this outcome matters (context / learners)</div>
+        <div class="bullet-inputs">
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <!-- PART B -->
+      <div class="part-header">
+        <span class="part-label">Part B</span>
+        <span class="part-title">Task Architecture</span>
+      </div>
+
+      <p class="intro-text">Model your design using the INPUT–TASK–OUTPUT sequence. Indicate how each stage supports the learning outcome.</p>
+
+      <div class="field-group">
+        <div class="field-group-label">INPUT — Preparation / Exposure: What do learners read, watch, listen to, or analyze?</div>
+        <div class="bullet-inputs">
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-group-label">TASK — Engagement / Practice: What must learners DO with the input?</div>
+        <div class="bullet-inputs">
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-group-label">OUTPUT — Production / Reflection: What do learners PRODUCE?</div>
+        <div class="bullet-inputs">
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+        </div>
+      </div>
+
+      <div class="time-row">
+        <span>Estimated total time:</span>
+        <input type="text" placeholder="____">
+        <span>minutes</span>
+      </div>
+
+    </div><!-- /body-wrap -->
+
+    <div class="page-footer">Materials Design Studio · Page 1 of 2</div>
+  </div><!-- /page -->
+
+
+  <!-- ═══════════════ PAGE 2 ═══════════════ -->
+  <div class="page">
+
+    <div class="body-wrap" style="padding-top:36px">
+
+      <!-- PART C -->
+      <div class="part-header">
+        <span class="part-label">Part C</span>
+        <span class="part-title">Interaction Pattern</span>
+      </div>
+
+      <p class="intro-text">Describe how learners interact with materials, peers, and teacher/AI tools.</p>
+
+      <div class="field-group">
+        <div class="field-group-label">Interaction type(s)</div>
+        <div class="checkbox-group">
+          <label><input type="checkbox"> Individual</label>
+          <label><input type="checkbox"> Pair</label>
+          <label><input type="checkbox"> Group</label>
+          <label><input type="checkbox"> Whole class</label>
+          <label><input type="checkbox"> Digital–Human hybrid</label>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-group-label">Interaction flow — Who works with whom? Why is interaction necessary?</div>
+        <div class="bullet-inputs">
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <!-- PART D -->
+      <div class="part-header">
+        <span class="part-label">Part D</span>
+        <span class="part-title">Feedback &amp; Success Criteria</span>
+      </div>
+
+      <p class="intro-text">Define how feedback will be given. How will learners know they succeeded? What are the 3 success criteria?</p>
+
+      <div class="field-group">
+        <div class="field-group-label">Feedback mode(s)</div>
+        <div class="checkbox-group">
+          <label><input type="checkbox"> Teacher</label>
+          <label><input type="checkbox"> Peer</label>
+          <label><input type="checkbox"> Automated</label>
+          <label><input type="checkbox"> Self-assessment</label>
+          <label class="other-label">
+            <input type="checkbox"> Other:&nbsp;
+            <input type="text" placeholder="________________">
+          </label>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-group-label">Feedback focus</div>
+        <div class="bullet-inputs">
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-group-label">Success criteria (observable indicators)</div>
+        <div class="bullet-inputs">
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <!-- PART E -->
+      <div class="part-header">
+        <span class="part-label">Part E</span>
+        <span class="part-title">Design Logic Check</span>
+      </div>
+
+      <p class="intro-text">Reflect on the internal coherence of your prototype.</p>
+
+      <div class="field-group">
+        <div class="field-group-label">Is this clearly derived from your MAM? How?</div>
+        <div class="bullet-inputs">
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-group-label">How does the design align with your learner's context?</div>
+        <div class="bullet-inputs">
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-group-label">What potential challenges or adjustments might be needed?</div>
+        <div class="bullet-inputs">
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+          <div class="bullet-row"><div class="bullet-dot"></div><textarea class="line-input" rows="1" placeholder="…" oninput="autoResize(this)"></textarea></div>
+        </div>
+      </div>
+
+    </div><!-- /body-wrap -->
+
+    <div class="page-footer">Materials Design Studio · Page 2 of 2</div>
+  </div><!-- /page -->
+
+  <!-- PRINT BUTTON BOTTOM -->
+  <div class="print-bar no-print">
+    <button class="print-btn" onclick="window.print()">🖨 Print / Save as PDF</button>
+  </div>
+
+</div><!-- /wrapper -->
+
+<script>
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+  }
+  // On load, resize all textareas that might have content
+  document.querySelectorAll('textarea.line-input').forEach(t => autoResize(t));
+</script>
+
+</body>
+</html>
